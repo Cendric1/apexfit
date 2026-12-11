@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ApexFit" />
+  <meta name="theme-color" content="#080c14" />
+  <title>ApexFit — Private Performance &amp; Health</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Sticky Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-row">
+          <span class="brand-dot"></span>
+          <h1 class="brand-title">ApexFit</h1>
+          <span id="offline-badge" class="badge badge-offline" title="100% Lokal gespeichert">Lokal</span>
+        </div>
+        <p id="header-subtitle" class="header-sub">Bereit für dein Training</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-sync-garmin" class="icon-pill-btn" aria-label="Garmin Sync">
+          <span class="sync-icon" id="sync-spinner">↻</span>
+          <span>Sync</span>
+        </button>
+        <button id="btn-open-settings" class="icon-btn" aria-label="Einstellungen &amp; Backup">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Toast Banner -->
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="main-content" class="main-content">
+      <!-- TAB 1: GESUNDHEIT -->
+      <section id="view-health" class="tab-view active">
+        <div class="sub-tabs" role="tablist">
+          <button class="sub-tab active" data-subtab="overview">Übersicht</button>
+          <button class="sub-tab" data-subtab="sleep">Schlafphasen</button>
+          <button class="sub-tab" data-subtab="weight">Gewicht</button>
+        </div>
+
+        <!-- Sub-Tab: Übersicht -->
+        <div id="subview-overview" class="sub-view active">
+          <!-- 1. Garmin Connect Metric Tiles (Top as requested) -->
+          <div class="section-header">
+            <h2>Garmin Gesundheitsdaten</h2>
+            <span id="last-sync-label" class="muted-small">Demo-Daten</span>
+          </div>
+          <div id="garmin-metrics-grid" class="metrics-grid"></div>
+
+          <!-- 2. Befinden & Tagesform -->
+          <div class="card section-card">
+            <div class="card-title-row">
+              <div>
+                <h3>Befinden &amp; Tagesform</h3>
+                <p class="muted-small">Passt Trainingsvolumen &amp; Intensität sofort an</p>
+              </div>
+              <span id="volume-multiplier-badge" class="badge badge-green">100% Volumen</span>
+            </div>
+            <div id="feeling-selector" class="feeling-grid">
+              <button class="feeling-btn active" data-status="fit">
+                <span class="feeling-emoji">⚡</span>
+                <span class="feeling-label">Fit</span>
+                <span class="feeling-pct">100%</span>
+              </button>
+              <button class="feeling-btn" data-status="tired">
+                <span class="feeling-emoji">🔋</span>
+                <span class="feeling-label">Müde</span>
+                <span class="feeling-pct">80%</span>
+              </button>
+              <button class="feeling-btn" data-status="cold">
+                <span class="feeling-emoji">🤧</span>
+                <span class="feeling-label">Schnupfen</span>
+                <span class="feeling-pct">40%</span>
+              </button>
+              <button class="feeling-btn" data-status="sick">
+                <span class="feeling-emoji">🤒</span>
+                <span class="feeling-label">Krank</span>
+                <span class="feeling-pct">0% Stopp</span>
+              </button>
+            </div>
+            <p id="feeling-effect-note" class="info-callout"></p>
+          </div>
+
+          <!-- 3. Smart Coach Recommendation -->
+          <div id="smart-coach-card" class="card coach-card"></div>
+        </div>
+
+        <!-- Sub-Tab: Schlafphasen -->
+        <div id="subview-sleep" class="sub-view">
+          <div id="sleep-detail-container"></div>
+        </div>
+
+        <!-- Sub-Tab: Gewicht -->
+        <div id="subview-weight" class="sub-view">
+          <div class="card section-card">
+            <h3>Gewicht eintragen</h3>
+            <form id="weight-form" class="inline-form">
+              <div class="input-group">
+                <label for="input-weight-kg">Gewicht (kg)</label>
+                <input type="number" id="input-weight-kg" step="0.1" min="35" max="250" placeholder="78.4" required />
+              </div>
+              <div class="input-group">
+                <label for="input-weight-bf">KFA % (opt.)</label>
+                <input type="number" id="input-weight-bf" step="0.1" min="3" max="60" placeholder="13.5" />
+              </div>
+              <button type="submit" class="btn btn-primary">Speichern</button>
+            </form>
+          </div>
+          <div id="weight-chart-container" class="card section-card"></div>
+          <div id="weight-history-list" class="card section-card"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ABEND-CHECK -->
+      <section id="view-evening" class="tab-view">
+        <div id="evening-checkin-container"></div>
+      </section>
+
+      <!-- TAB 3: TRAINING (PPL + Live Logger + Done List) -->
+      <section id="view-training" class="tab-view">
+        <div class="section-header">
+          <h2>Nächste Trainings</h2>
+          <button id="btn-open-catalog" class="btn btn-secondary btn-sm">+ Übungskatalog</button>
+        </div>
+        <div id="upcoming-workouts-strip" class="upcoming-strip"></div>
+
+        <!-- Split Selector -->
+        <div class="split-switcher">
+          <button class="split-pill active" data-split="push">Push</button>
+          <button class="split-pill" data-split="pull">Pull</button>
+          <button class="split-pill" data-split="legs">Legs</button>
+        </div>
+
+        <!-- Rest Timer Banner (shows when active) -->
+        <div id="rest-timer-bar" class="rest-timer-bar hidden">
+          <div>
+            <span class="muted-small">Satzpause läuft</span>
+            <strong id="rest-timer-display" class="timer-digits">01:30</strong>
+          </div>
+          <div class="timer-controls">
+            <button id="btn-timer-minus" class="btn btn-xs btn-secondary">-15s</button>
+            <button id="btn-timer-plus" class="btn btn-xs btn-secondary">+30s</button>
+            <button id="btn-timer-stop" class="btn btn-xs btn-danger">Stopp</button>
+          </div>
+        </div>
+
+        <!-- Active Gym Session -->
+        <div id="active-gym-session"></div>
+
+        <!-- Completed Exercises in Current Session -->
+        <div id="completed-exercises-card" class="card section-card"></div>
+      </section>
+
+      <!-- TAB 4: ZIEL-PLAN -->
+      <section id="view-plan" class="tab-view">
+        <div class="card section-card">
+          <h3>Wettkampf- &amp; Ziel-Generator</h3>
+          <p class="muted-small">Berechnet Base → Build → Peak → Taper und verzahnt deinen PPL-Split.</p>
+          <form id="goal-plan-form" class="stacked-form">
+            <div class="form-row-2">
+              <div class="input-group">
+                <label for="goal-type">Ziel-Distanz</label>
+                <select id="goal-type">
+                  <option value="hm">Halbmarathon (21.1 km)</option>
+                  <option value="marathon">Marathon (42.2 km)</option>
+                  <option value="im703">Ironman 70.3</option>
+                  <option value="imfull">Ironman Full</option>
+                  <option value="granfondo">Rad-Marathon / Zwift Gran Fondo</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="goal-date">Wettkampfdatum</label>
+                <input type="date" id="goal-date" required />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="input-group">
+                <label for="goal-discipline">Cardio-Fokus</label>
+                <select id="goal-discipline">
+                  <option value="mixed">Rad (Zwift/Outdoor) + Laufen</option>
+                  <option value="run">Nur Laufen</option>
+                  <option value="bike">Nur Radfahren / Zwift</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="goal-target-time">Zielzeit (optional)</label>
+                <input type="text" id="goal-target-time" placeholder="z.B. 1:38:00" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Trainingsplan generieren</button>
+          </form>
+        </div>
+        <div id="generated-plan-output"></div>
+      </section>
+
+      <!-- TAB 5: AKTIVITÄTEN (Strava Feed + HR/Watt/Elevation Scrubber) -->
+      <section id="view-activities" class="tab-view">
+        <div class="filter-bar" id="activity-filters">
+          <button class="filter-chip active" data-filter="all">Alle</button>
+          <button class="filter-chip" data-filter="zwift">Zwift</button>
+          <button class="filter-chip" data-filter="cycling">Rad</button>
+          <button class="filter-chip" data-filter="running">Laufen</button>
+          <button class="filter-chip" data-filter="strength">Gym PPL</button>
+        </div>
+        <div id="activities-feed" class="activities-feed"></div>
+      </section>
+    </main>
+
+    <!-- Bottom iOS Tab Navigation -->
+    <nav class="bottom-nav" aria-label="Hauptnavigation">
+      <button class="nav-item active" data-tab="health">
+        <span class="nav-icon">❤️</span>
+        <span class="nav-label">Gesundheit</span>
+      </button>
+      <button class="nav-item" data-tab="evening">
+        <span class="nav-icon">🌙</span>
+        <span class="nav-label">Abend-Check</span>
+      </button>
+      <button class="nav-item" data-tab="training">
+        <span class="nav-icon">🏋️</span>
+        <span class="nav-label">Training</span>
+      </button>
+      <button class="nav-item" data-tab="plan">
+        <span class="nav-icon">🎯</span>
+        <span class="nav-label">Ziel-Plan</span>
+      </button>
+      <button class="nav-item" data-tab="activities">
+        <span class="nav-icon">📈</span>
+        <span class="nav-label">Aktivitäten</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: Generic Detail Window (Metrics, Activity Telemetry, Catalog, Settings) -->
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="modal-title">Details</h3>
+        <button id="btn-close-modal" class="icon-btn" aria-label="Schließen">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
